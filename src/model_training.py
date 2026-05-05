@@ -1,34 +1,40 @@
-import pandas as pd
 import xgboost as xgb
-from sklearn.model_selection import train_test_split, cross_val_score
-from sklearn.metrics import classification_report, accuracy_score
-import datetime
+import mlflow
+import mlflow.xgboost
+from sklearn.model_selection import train_test_split, GridSearchCV
 
-# Import the preprocessing function from preprocessing.py
-from preprocessing import preprocess_data
+def train_model(df):
+    # 1. Prepare Data
+    X = df.drop(columns=['diagnosis', 'id'])
+    y = df['diagnosis']
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# 1. Run the imported preprocessing function with raw data
-#df_raw = pd.read_csv('data/clean_dataset.csv')
-#df_processed = preprocess_data(df_raw) 
+    # 2. Define Parameter Grid for Optimization
+    param_grid = {
+        'n_estimators': [50, 100],
+        'max_depth': [3, 5, 7],
+        'learning_rate': [0.01, 0.1]
+    }
 
-# 2. Define X and y
-X = df.drop(columns=['diagnosis'])
-y = df['diagnosis']
+    with mlflow.start_run(run_name="XGBoost_GridSearch", nested=True):
+        print("🔍 Searching for best parameters...")
+        grid_search = GridSearchCV(
+            xgb.XGBClassifier(),
+            param_grid,
+            cv=3,
+            n_jobs=-1,
+            verbose=1
+        )
+        grid_search.fit(X_train, y_train)
+        
+        best_model = grid_search.best_estimator_
+        
+        # Log Best Parameters to MLflow
+        mlflow.log_params(grid_search.best_params_)
+        
+        # Log the model artifact
+        mlflow.xgboost.log_model(best_model, "model")
+        print(f"Best parameters: {grid_search.best_params_}")
 
-# 3. Split into Train and Test Data
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-
-# 4. Training Model (Construction)
-model_xgb = xgb.XGBClassifier(n_estimators=100, learning_rate=0.1, max_depth=5)
-model_xgb.fit(X_train, y_train)
-
-# 5. Cross Validation
-cv_scores = cross_val_score(model_xgb, X_train, y_train, cv=5)
-print(f"Cross-Validation Accuracy: {cv_scores.mean():.4f}")
-
-# 6. Test Model & End Date
-y_pred = model_xgb.predict(X_test)
-end_date = datetime.datetime.now()
-
-print(f"Test Accuracy: {accuracy_score(y_test, y_pred):.4f}")
-print(f"Model Run Completed at: {end_date}")
+    # Return the model and data for the evaluation stage
+    return best_model, X_train, X_test, y_train, y_test
