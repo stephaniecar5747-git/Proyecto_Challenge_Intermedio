@@ -15,13 +15,13 @@ def preprocess_data(df):
     print("\n--- Missing Values ---")
     print(df.isnull().sum())
 
-    # Check for non-numeric characters (excluding diagnosis and id which are mapped)
+    # Check for non-numeric characters (excluding diagnosis which is mapped)
     print("\n--- Non-numeric check ---")
     print(df.apply(lambda x: pd.to_numeric(x, errors='coerce').isna().sum()))
 
     # Data Normalization
-    # We normalize the features but keep the diagnosis and id columns separate
-    features = df.drop(columns=['diagnosis','id'])
+    # We normalize the features but keep the diagnosis column separate
+    features = df.drop(columns=['diagnosis'])
     scaler = StandardScaler()
     normalized_features = scaler.fit_transform(features)
     
@@ -31,14 +31,6 @@ def preprocess_data(df):
     df_normalized['id'] = df['id'].values
 
     return df_normalized
-
-# --- This code block prevents double running in model_training.py file ---
-if __name__ == "__main__":
-    # This block only runs if you execute 'python preprocessing.py'
-    # It will NOT run if you import this file into model_train.py
-    df = pd.read_csv('data/clean_dataset.csv')
-    df_processed = preprocess_data(df)
-    print("Preprocessing script executed standalone.")
 
 # Load the previously cleaned data
 df = pd.read_csv('data/clean_dataset.csv')
