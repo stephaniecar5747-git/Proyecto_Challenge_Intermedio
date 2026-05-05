@@ -32,8 +32,16 @@ def preprocess_data(df):
 
     return df_normalized
 
+# --- This code block prevents double running in model_training.py file ---
+if __name__ == "__main__":
+    # This block only runs if you execute 'python preprocessing.py'
+    # It will NOT run if you import this file into model_train.py
+    df = pd.read_csv('data/clean_dataset.csv')
+    df_processed = preprocess_data(df)
+    print("Preprocessing script executed standalone.")
+
 # Load the previously cleaned data
-df = pd.read_csv('../data/clean_dataset.csv')
+df = pd.read_csv('data/clean_dataset.csv')
 
 # Run preprocessing
-df = preprocess_data(df)
+df_processed = preprocess_data(df)
