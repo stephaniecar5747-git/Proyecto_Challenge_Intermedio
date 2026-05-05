@@ -1,0 +1,20 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# MLflow tracking data
+# This ignores the local database and the folder where models/plots are saved
+mlruns/
+mlartifacts/
+*.db
+
+# Data files (Optional but recommended)
+# Since your code reads from data/, you might want to ignore the actual CSVs 
+# to keep the repo small, unless you want them versioned.
+data/*.csv
+
+# Virtual environments
+venv/
+env/
+.env
