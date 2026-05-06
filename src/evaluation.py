@@ -1,36 +1,72 @@
 import mlflow
 import matplotlib.pyplot as plt
-import datetime
-from sklearn.model_selection import cross_val_score
-from sklearn.metrics import accuracy_score, confusion_matrix, ConfusionMatrixDisplay
 
-def evaluate_model(model, X_train, X_test, y_train, y_test):
-    with mlflow.start_run(run_name="Model_Evaluation", nested=True):
-        # 1. Cross Validation
-        cv_scores = cross_val_score(model, X_train, y_train, cv=5)
-        cv_mean = cv_scores.mean()
-        mlflow.log_metric("cv_accuracy_mean", cv_mean)
-        print(f"Cross-Validation Accuracy: {cv_mean:.4f}")
+from sklearn.metrics import (
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    ConfusionMatrixDisplay,
+    roc_curve,
+    auc
+)
 
-        # 2. Test Model & Accuracy
+
+def evaluate_model(model, X_test, y_test):
+
+    with mlflow.start_run(run_name="Evaluation_Phase", nested=True):
+
+        # Predictions
         y_pred = model.predict(X_test)
-        test_acc = accuracy_score(y_test, y_pred)
-        mlflow.log_metric("test_accuracy", test_acc)
-        print(f"Test Accuracy: {test_acc:.4f}")
+        y_prob = model.predict_proba(X_test)[:, 1]
 
-        # 3. End Date and Time
-        end_date = datetime.datetime.now()
-        mlflow.log_param("end_date", end_date.strftime("%Y-%m-%d %H:%M:%S"))
-        print(f"Model Run Completed at: {end_date}")
+        # 1. Precision
+        precision = precision_score(y_test, y_pred)
+        mlflow.log_metric("precision", precision)
 
-        # 4. Save and Log Plot Artifact
-        fig, ax = plt.subplots()
+        # 2. Recall
+        recall = recall_score(y_test, y_pred)
+        mlflow.log_metric("recall", recall)
+
+        # 3. F1 Score
+        f1 = f1_score(y_test, y_pred)
+        mlflow.log_metric("f1_score", f1)
+
+        print(f"Precision: {precision:.4f}")
+        print(f"Recall: {recall:.4f}")
+        print(f"F1 Score: {f1:.4f}")
+
+        # 4. Confusion Matrix
+        fig_cm, ax = plt.subplots()
         cm = confusion_matrix(y_test, y_pred)
-        ConfusionMatrixDisplay(confusion_matrix=cm).plot(ax=ax)
+        ConfusionMatrixDisplay(cm).plot(ax=ax)
         plt.title("Confusion Matrix")
-        
-        plot_path = "evaluation_plot.png"
-        plt.savefig(plot_path)
-        mlflow.log_artifact(plot_path)
-        
-        return test_acc
+
+        cm_path = "confusion_matrix.png"
+        plt.savefig(cm_path)
+        mlflow.log_artifact(cm_path)
+
+        # 5. ROC Curve
+        fpr, tpr, _ = roc_curve(y_test, y_prob)
+        roc_auc = auc(fpr, tpr)
+
+        mlflow.log_metric("roc_auc", roc_auc)
+
+        fig_roc, ax = plt.subplots()
+        ax.plot(fpr, tpr, label=f"AUC = {roc_auc:.4f}")
+        ax.plot([0, 1], [0, 1], linestyle='--')
+        ax.set_xlabel("False Positive Rate")
+        ax.set_ylabel("True Positive Rate")
+        ax.set_title("ROC Curve")
+        ax.legend()
+
+        roc_path = "roc_curve.png"
+        plt.savefig(roc_path)
+        mlflow.log_artifact(roc_path)
+
+        return {
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "roc_auc": roc_auc
+        }

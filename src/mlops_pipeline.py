@@ -15,10 +15,10 @@ def run_pipeline():
         df_processed = preprocess_data(df_raw)
         
         # Stage 2: Training (GridSearch)
-        model, X_train, X_test, y_train, y_test = train_model(df_processed)
+        best_model, X_test, y_test = train_model(df_processed)
         
         # Stage 3: Evaluation (Metrics & Artifacts)
-        evaluate_model(model, X_train, X_test, y_train, y_test)
+        evaluate_model(best_model, X_test, y_test)
         
         print("MLOps Pipeline execution finished.")
 
